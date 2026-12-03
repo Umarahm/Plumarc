@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-26",
+  "pairs": {
+    "same": 18,
+    "different": 30
+  },
+  "methods": [
+    {
+      "name": "Meaning, similarity 0.99 or more",
+      "same": 3,
+      "different": 0
+    },
+    {
+      "name": "Meaning, similarity 0.98 or more",
+      "same": 7,
+      "different": 1
+    },
+    {
+      "name": "Meaning, similarity 0.97 or more",
+      "same": 10,
+      "different": 1
+    },
+    {
+      "name": "Meaning, similarity 0.95 or more",
+      "same": 14,
+      "different": 4
+    },
+    {
+      "name": "Meaning, similarity 0.90 or more",
+      "same": 17,
+      "different": 7
+    },
+    {
+      "name": "**Same wording (in use)**",
+      "same": 6,
+      "different": 0
+    }
+  ],
+  "closest_different": [
+    {
+      "first": "Can I get a refund after 30 days?",
+      "second": "Can I get a refund within 30 days?",
+      "similarity": 0.9822
+    },
+    {
+      "first": "What happens before my internship ends?",
+      "second": "What happens after my internship ends?",
+      "similarity": 0.9631
+    },
+    {
+      "first": "Which items can be refunded?",
+      "second": "Which items cannot be refunded?",
+      "similarity": 0.9521
+    },
+    {
+      "first": "How many days can I work from home each week?",
+      "second": "How many days can I work from home each month?",
+      "similarity": 0.9507
+    },
+    {
+      "first": "Do I need a doctor's note for one day of sick leave?",
+      "second": "Do I need a doctor's note for five days of sick leave?",
+      "similarity": 0.9384
+    },
+    {
+      "first": "Can I get a refund after 30 days?",
+      "second": "Can I get a refund after 60 days?",
+      "similarity": 0.9227
+    }
+  ]
+}
