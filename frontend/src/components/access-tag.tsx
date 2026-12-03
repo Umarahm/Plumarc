@@ -9,9 +9,11 @@ export function AccessTag({
   organization: string;
 }) {
   return (
-    <span className="inline-flex w-fit items-center rounded-md border border-secondary/60 text-xs">
-      <span className="border-r border-secondary/60 px-2 py-1 font-medium">{label(role)}</span>
-      <span className="px-2 py-1 text-muted-foreground">{organization}</span>
+    <span className="inline-flex w-fit max-w-full items-center rounded-sm border border-brand/50 text-xs">
+      <span className="border-r border-brand/50 px-2 py-1 font-medium whitespace-nowrap">
+        {label(role)}
+      </span>
+      <span className="truncate px-2 py-1 text-muted-foreground">{organization}</span>
     </span>
   );
 }

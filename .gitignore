@@ -26,6 +26,10 @@ build/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.models/
+
+# inngest dev server
+.inngest/
 
 # misc
 .DS_Store

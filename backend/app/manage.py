@@ -50,6 +50,7 @@ class Member(BaseModel):
     user_sub: str
     display_name: str
     role: Role
+    manager_id: UUID | None = None
 
 
 class ManagedDocument(BaseModel):
@@ -57,6 +58,30 @@ class ManagedDocument(BaseModel):
     title: str
     classification: Classification
     roles: list[Role]
+    # The newest upload's state, and the version people can currently search.
+    latest_status: str | None = None
+    latest_version: int | None = None
+    published_version: int | None = None
+
+
+def document_query(condition: str) -> str:
+    """Documents with their role grants and version state. `condition` is fixed SQL."""
+    return f"""
+        select d.id, d.title, d.classification,
+               array(select p.role::text from plumarc.document_permissions p
+                     where p.document_id = d.id and p.role is not null
+                     order by p.role) as roles,
+               latest.status as latest_status, latest.version as latest_version,
+               (select v.version from plumarc.document_versions v
+                where v.id = d.current_version_id) as published_version
+        from plumarc.documents d
+        left join lateral (
+            select v.status::text, v.version from plumarc.document_versions v
+            where v.document_id = d.id order by v.version desc limit 1
+        ) latest on true
+        where {condition}
+        order by d.title, d.id
+    """  # noqa: S608
 
 
 class OrganizationDetail(Organization):
@@ -76,6 +101,10 @@ class NewMember(BaseModel):
 
 class MemberRole(BaseModel):
     role: Role
+
+
+class MemberManager(BaseModel):
+    manager_id: UUID | None
 
 
 class DocumentInput(BaseModel):
@@ -155,7 +184,8 @@ def organization(
         ).fetchone()["name"]
         members = cursor.execute(
             """
-            select u.id as user_id, u.auth0_sub as user_sub, u.display_name, m.role::text
+            select u.id as user_id, u.auth0_sub as user_sub, u.display_name, m.role::text,
+                   m.manager_id
             from plumarc.organization_members m
             join plumarc.users u on u.id = m.user_id
             where m.org_id = %s
@@ -163,19 +193,7 @@ def organization(
             """,
             (org_id,),
         ).fetchall()
-        documents = cursor.execute(
-            """
-            select d.id, d.title, d.classification,
-                   coalesce(array_agg(p.role::text order by p.role)
-                            filter (where p.role is not null), '{}') as roles
-            from plumarc.documents d
-            left join plumarc.document_permissions p on p.document_id = d.id
-            where d.org_id = %s
-            group by d.id
-            order by d.title, d.id
-            """,
-            (org_id,),
-        ).fetchall()
+        documents = cursor.execute(document_query("d.org_id = %s"), (org_id,)).fetchall()
     return OrganizationDetail(id=org_id, name=name, members=members, documents=documents)
 
 
@@ -227,6 +245,35 @@ def change_role(
             "update plumarc.organization_members set role = %s::plumarc.member_role "
             "where org_id = %s and user_id = %s",
             (body.role, org_id, user_id),
+        )
+        expect_row(cursor)
+
+
+@router.put("/{org_id}/members/{user_id}/manager", status_code=204)
+def set_manager(
+    org_id: UUID,
+    user_id: UUID,
+    body: MemberManager,
+    principal: Principal = Depends(own_organization),
+    db: Database = Depends(get_database),
+) -> None:
+    """Who a person reports to. Managers see their reports' attendance."""
+    with managing(db, principal, org_id) as cursor:
+        if body.manager_id is not None:
+            valid = (
+                body.manager_id != user_id
+                and cursor.execute(
+                    "select 1 from plumarc.organization_members "
+                    "where org_id = %s and user_id = %s and role = 'manager'",
+                    (org_id, body.manager_id),
+                ).fetchone()
+            )
+            if not valid:
+                raise HTTPException(409, "not_a_manager")
+        cursor.execute(
+            "update plumarc.organization_members set manager_id = %s "
+            "where org_id = %s and user_id = %s",
+            (body.manager_id, org_id, user_id),
         )
         expect_row(cursor)
 

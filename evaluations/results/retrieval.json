@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-25",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "reranking_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "questions": 30,
+  "unanswerable": 15,
+  "passages": 52,
+  "methods": {
+    "Keyword only": {
+      "hit_at_1": 0.5,
+      "hit_at_5": 0.7333333333333333,
+      "mrr": 0.5777777777777777
+    },
+    "Vector only": {
+      "hit_at_1": 0.8666666666666667,
+      "hit_at_5": 1.0,
+      "mrr": 0.9333333333333333
+    },
+    "Hybrid (fused ranks)": {
+      "hit_at_1": 0.5333333333333333,
+      "hit_at_5": 0.9,
+      "mrr": 0.6816666666666666
+    },
+    "Hybrid + reranking": {
+      "hit_at_1": 0.9333333333333333,
+      "hit_at_5": 1.0,
+      "mrr": 0.961111111111111
+    }
+  },
+  "relevance_thresholds": [
+    {
+      "threshold": 5e-05,
+      "answerable_kept": 0.9666666666666667,
+      "unanswerable_refused": 0.8
+    },
+    {
+      "threshold": 0.0001,
+      "answerable_kept": 0.9666666666666667,
+      "unanswerable_refused": 1.0
+    },
+    {
+      "threshold": 0.0002,
+      "answerable_kept": 0.9666666666666667,
+      "unanswerable_refused": 1.0
+    },
+    {
+      "threshold": 0.001,
+      "answerable_kept": 0.9,
+      "unanswerable_refused": 1.0
+    },
+    {
+      "threshold": 0.02,
+      "answerable_kept": 0.8333333333333334,
+      "unanswerable_refused": 1.0
+    },
+    {
+      "threshold": 0.2,
+      "answerable_kept": 0.7666666666666667,
+      "unanswerable_refused": 1.0
+    }
+  ],
+  "threshold_in_use": 0.0002,
+  "support_check": {
+    "threshold": 0.02,
+    "correct_pairs_accepted": 1.0,
+    "mismatched_pairs_rejected": 1.0
+  },
+  "missed_by_production_search": [],
+  "scenarios": [
+    {
+      "id": "D1",
+      "question": "What are the office timings?",
+      "rank": 5
+    },
+    {
+      "id": "D2",
+      "question": "What is your refund policy?",
+      "rank": 5
+    }
+  ]
+}

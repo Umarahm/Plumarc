@@ -87,7 +87,13 @@ def test_platform_admin_manages_a_whole_organization(client, signed_in, world):
     assert client.put(document_url, json=changed, headers=headers).status_code == 204
     detail = client.get(url, headers=headers).json()
     assert detail["members"][0]["role"] == "hr"
-    assert detail["documents"][0] == {"id": saved["id"], **changed}
+    assert detail["documents"][0] == {
+        "id": saved["id"],
+        **changed,
+        "latest_status": None,
+        "latest_version": None,
+        "published_version": None,
+    }
 
     assert client.delete(document_url, headers=headers).status_code == 204
     assert client.delete(member_url, headers=headers).status_code == 204

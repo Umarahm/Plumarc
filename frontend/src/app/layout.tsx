@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Figtree } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code" });
 
 export const metadata: Metadata = {
   title: "Plumarc",
@@ -12,8 +14,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("h-full antialiased", figtree.variable)}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    // The theme script changes the class before React loads.
+    <html lang="en" className={cn(inter.variable, code.variable)} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );
 }

@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from uuid import UUID
 
 import httpx
@@ -10,6 +11,7 @@ from plumarc_shared.testing import as_role, temporary_database
 from app.auth import get_auth_client
 from app.database import get_database
 from app.main import app
+from app.security.guard import Guard, get_guard
 
 NORTHWIND = UUID("10000000-0000-0000-0000-000000000001")
 GLOBEX = UUID("10000000-0000-0000-0000-000000000002")
@@ -62,6 +64,8 @@ def auth_service():
 @pytest.fixture
 def client(database):
     app.dependency_overrides[get_database] = lambda: database
+    # The rules are real; the downloaded classifier is replaced by one that finds nothing.
+    app.dependency_overrides[get_guard] = lambda: Guard(SimpleNamespace(score=lambda _: 0.0))
     yield TestClient(app)
     app.dependency_overrides = {}
 

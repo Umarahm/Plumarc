@@ -12,19 +12,40 @@ from psycopg.rows import class_row
 from psycopg_pool import PoolTimeout
 from pydantic import BaseModel
 
-from app import manage
+from app import actions, ask, manage, mcp_server, search, versions, workflows
 from app.auth import get_principal, require
 from app.database import get_database
+from app.security import SafetyUnavailable, logs
 
+logs.install()
 log = logging.getLogger("plumarc.api")
-app = FastAPI(title="Plumarc API", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(
+    title="Plumarc API",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=mcp_server.lifespan,
+)
 app.include_router(manage.router)
+app.include_router(versions.router)
+app.include_router(search.router)
+app.include_router(ask.router)
+app.include_router(actions.router)
+app.include_router(mcp_server.router)
+workflows.register(app)
 
 
 class Document(BaseModel):
     id: UUID
     title: str
     classification: str
+    searchable: bool
+
+
+@app.exception_handler(SafetyUnavailable)
+def safety_unavailable(_: Request, error: Exception) -> JSONResponse:
+    log.error("Safety check unavailable: %s", error)
+    return JSONResponse({"detail": "Service unavailable"}, status_code=503)
 
 
 @app.exception_handler(psycopg.errors.InsufficientPrivilege)
@@ -60,5 +81,6 @@ def documents(
     with db.scope(user_id=principal.user_id, org_id=principal.membership.org_id) as conn:
         cursor = conn.cursor(row_factory=class_row(Document))
         return cursor.execute(
-            "select id, title, classification from plumarc.documents order by title"
+            "select id, title, classification, current_version_id is not null as searchable "
+            "from plumarc.documents order by title"
         ).fetchall()

@@ -9,8 +9,12 @@ const WINDOWS = process.platform === "win32";
 
 const services = [
   { name: "auth", port: 8001, color: "\x1b[35m", cwd: "auth", command: "uv run uvicorn app.main:app --port 8001 --reload" },
-  { name: "backend", port: 8000, color: "\x1b[36m", cwd: "backend", command: "uv run uvicorn app.main:app --port 8000 --reload" },
+  // This script runs the Inngest dev server, so the backend must serve its endpoint
+  // for it, and talk to it here whatever .env.local says (a Docker address breaks sync).
+  { name: "backend", port: 8000, color: "\x1b[36m", cwd: "backend", command: "uv run uvicorn app.main:app --port 8000 --reload", env: { INNGEST_DEV: "1", INNGEST_BASE_URL: "http://127.0.0.1:8288" } },
   { name: "frontend", port: 3000, color: "\x1b[32m", cwd: "frontend", command: "npm run dev" },
+  // Runs document processing. Downloads the pinned Inngest CLI on first use.
+  { name: "inngest", port: 8288, color: "\x1b[33m", cwd: ".", command: "npx --yes inngest-cli@1.53.0 dev --host 127.0.0.1 --port 8288 --no-discovery -u http://127.0.0.1:8000/api/inngest" },
 ];
 const RESET = "\x1b[0m";
 
@@ -38,7 +42,7 @@ const children = services.map((service) => {
     cwd: `${root}${service.cwd}`,
     shell: true, // needed on Windows for npm.cmd and uv
     detached: !WINDOWS, // gives each service its own process group to signal
-    env: { ...process.env, FORCE_COLOR: "1" },
+    env: { ...process.env, FORCE_COLOR: "1", ...service.env },
   });
   const prefix = `${service.color}[${service.name}]${RESET} `;
   for (const stream of [child.stdout, child.stderr]) {

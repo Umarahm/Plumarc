@@ -1,16 +1,16 @@
 "use client";
 
-import { PageShell } from "@/components/page-shell";
+import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
-    <PageShell>
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <h1 className="text-2xl font-medium">This page could not load</h1>
-        <p className="text-muted-foreground">Try again in a moment</p>
-        <Button onClick={reset}>Try again</Button>
+    <main className="grid min-h-dvh place-items-center p-4">
+      <div role="alert" className="w-full max-w-xl">
+        <Notice title="This page could not load" text="Try again in a moment">
+          <Button onClick={reset}>Try again</Button>
+        </Notice>
       </div>
-    </PageShell>
+    </main>
   );
 }

@@ -28,6 +28,7 @@ def temporary_database(directory: Path) -> Iterator[str]:
                 conn.execute(script.read_text(encoding="utf-8"))
             conn.execute("alter role plumarc_api login")
             conn.execute("alter role plumarc_auth login")
+            conn.execute("alter role plumarc_worker login")
         yield url
     finally:
         server.cleanup()

@@ -52,4 +52,6 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check . ../shared
       - run: uv run ruff format --check . ../shared
+      - if: matrix.service == 'backend'
+        run: uv run ruff check ../evaluations && uv run ruff format --check ../evaluations
       - run: uv run pytest

@@ -6,6 +6,27 @@ from app.main import app, get_database, get_verifier
 from app.policy import allowed_actions
 from app.token import KeysUnavailable
 
+EVERYONE = {"search_company_docs", "get_office_hours", "get_ticket_status", "create_support_ticket"}
+STAFF = EVERYONE | {"get_holidays", "get_leave_balance", "request_leave"}
+TOOLS = {
+    "customer": EVERYONE | {"get_order_status", "check_refund_eligibility"},
+    "intern": STAFF,
+    "employee": STAFF,
+    "manager": STAFF | {"get_team_attendance"},
+    "hr": STAFF,
+    "admin": STAFF,
+}
+
+
+def actions(role, *others):
+    return sorted(["documents:list", *others, *(f"tool:{name}" for name in TOOLS[role])])
+
+
+@pytest.mark.parametrize("role", TOOLS)
+def test_each_role_gets_exactly_its_tools(role):
+    extra = ["organization:manage"] if role == "admin" else []
+    assert allowed_actions(role) == actions(role, *extra)
+
 
 def get_principal(client, token):
     return client.get("/v1/principal", headers={"Authorization": f"Bearer {token}"})
@@ -15,7 +36,7 @@ def test_member_gets_organization_role_and_actions(client, make_token):
     body = get_principal(client, make_token("seed|northwind-intern")).json()
     assert body["membership"]["org_name"] == "Northwind"
     assert body["membership"]["role"] == "intern"
-    assert body["actions"] == ["documents:list"]
+    assert body["actions"] == actions("intern")
 
 
 def test_roles_come_from_the_database_not_the_token(client, make_token):
@@ -46,7 +67,7 @@ def test_organization_admin_may_manage_but_not_the_platform(client, make_token, 
         finally:
             admin.execute(update, ("hr",))
     assert body["platform_admin"] is False
-    assert body["actions"] == ["documents:list", "organization:manage"]
+    assert body["actions"] == actions("admin", "organization:manage")
 
 
 def test_platform_admin_without_organization_may_manage(client, make_token, database_url):

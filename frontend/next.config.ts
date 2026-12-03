@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // Only the Docker image needs the standalone server; `next start` rejects it.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
+  // Uploads pass through proxy.ts, which would silently cut bodies over 10 MB.
+  experimental: { proxyClientMaxBodySize: "11mb" },
   async headers() {
     return [
       {

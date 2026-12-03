@@ -12,6 +12,8 @@ COPY ${SERVICE}/pyproject.toml ${SERVICE}/uv.lock ./
 RUN uv sync --locked --no-dev
 COPY ${SERVICE}/app ./app
 
-RUN useradd --system --no-create-home plumarc
+# The embedding model is downloaded here on first use; compose keeps it in a volume.
+ENV FASTEMBED_CACHE_PATH=/srv/models HF_HOME=/srv/models/hf
+RUN useradd --system --no-create-home plumarc && mkdir /srv/models && chown plumarc /srv/models
 USER plumarc
 CMD ["sh", "-c", "exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port $PORT"]

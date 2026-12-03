@@ -25,8 +25,24 @@ services:
     env_file: ../backend/.env.local
     environment:
       AUTH_URL: http://auth:8001
+      # Overrides the local development setting in .env.local.
+      INNGEST_DEV: "0"
+      INNGEST_BASE_URL: http://inngest:8288
+    volumes: ["models:/srv/models"]
     extra_hosts: ["host.docker.internal:host-gateway"]
-    depends_on: [auth]
+    depends_on: [auth, inngest]
+    restart: unless-stopped
+
+  # Job queue for document processing. Never publish its port: the dashboard has
+  # no login. Needs INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY in
+  # backend/.env.local (the signing key is hex: openssl rand -hex 32).
+  inngest:
+    image: inngest/inngest:v1.53.0
+    command: inngest start --sdk-url http://backend:8000/api/inngest --sqlite-dir /data
+    env_file: ../backend/.env.local
+    environment:
+      INNGEST_DEV: "0"
+    volumes: ["inngest:/data"]
     restart: unless-stopped
 
   auth:
@@ -37,3 +53,7 @@ services:
     env_file: ../auth/.env.local
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
+
+volumes:
+  models:
+  inngest:

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getOverview } from "@/lib/api";
+import { load, send } from "@/lib/api";
 
 const auth0 = vi.hoisted(() => ({ getAccessToken: vi.fn() }));
 vi.mock("@/lib/auth0", () => ({ auth0 }));
 vi.mock("server-only", () => ({}));
 
-const account = { sub: "auth0|1", membership: null, actions: [] as string[] };
 const fetchMock = vi.fn();
 
 beforeEach(() => {
@@ -15,38 +14,68 @@ beforeEach(() => {
   auth0.getAccessToken.mockReset().mockResolvedValue({ token: "secret-token" });
 });
 
-describe("getOverview", () => {
-  it("sends the token and skips documents the user may not list", async () => {
-    fetchMock.mockResolvedValue(Response.json(account));
-    expect(await getOverview()).toEqual({ status: "ok", account, documents: [] });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer secret-token");
+describe("load", () => {
+  it("sends the token and returns the data", async () => {
+    fetchMock.mockResolvedValue(Response.json([1]));
+    expect(await load("/v1/documents")).toEqual({ status: "ok", data: [1] });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://api.test/v1/documents");
+    expect(init.headers).toEqual({ Authorization: "Bearer secret-token" });
   });
 
-  it("loads documents when allowed", async () => {
-    const documents = [{ id: "1", title: "Handbook", classification: "internal" }];
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ ...account, actions: ["documents:list"] }))
-      .mockResolvedValueOnce(Response.json(documents));
-    expect(await getOverview()).toMatchObject({ status: "ok", documents });
-  });
-
-  it("reports an expired session when no token can be obtained", async () => {
+  it("reports an expired session without calling the backend", async () => {
     auth0.getAccessToken.mockRejectedValue(new Error("expired"));
-    expect(await getOverview()).toEqual({ status: "expired" });
+    expect(await load("/v1/me")).toEqual({ status: "expired" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("reports an expired session on 401", async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-    expect(await getOverview()).toEqual({ status: "expired" });
+  it.each([
+    [401, "expired"],
+    [403, "forbidden"],
+    [404, "not-found"],
+    [503, "unavailable"],
+  ])("maps %i to %s", async (status, expected) => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
+    expect(await load("/v1/me")).toEqual({ status: expected });
+  });
+
+  it("reports unavailable on a network error", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    expect(await load("/v1/me")).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("send", () => {
+  it("accepts an empty success", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await send({ method: "DELETE", path: "/x" })).toEqual({ ok: true, data: null });
+  });
+
+  it("lets fetch set the multipart header for files", async () => {
+    fetchMock.mockResolvedValue(Response.json({ id: "1" }, { status: 201 }));
+    const body = new FormData();
+    await send({ method: "POST", path: "/x", body });
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.headers).not.toHaveProperty("Content-Type");
+    expect(init.body).toBe(body);
   });
 
   it.each([
-    ["a server error", () => fetchMock.mockResolvedValue(new Response(null, { status: 503 }))],
-    ["a network error", () => fetchMock.mockRejectedValue(new TypeError("offline"))],
-  ])("reports unavailable on %s", async (_, arrange) => {
-    arrange();
-    expect(await getOverview()).toEqual({ status: "unavailable" });
+    [409, { detail: "own_upload" }, "own_upload"],
+    [422, { detail: "blocked" }, "blocked"],
+    [409, { detail: "flagged" }, "flagged"],
+    [409, { detail: "wrong_state" }, "wrong_state"],
+    [409, { detail: "insufficient_balance" }, "insufficient_balance"],
+    [409, { detail: "action_expired" }, "action_expired"],
+    [413, { detail: "file_too_large" }, "file_too_large"],
+    [422, { detail: "unsupported_file" }, "unsupported_file"],
+    [422, { detail: [{ loc: [] }] }, "invalid"],
+    [409, { detail: "<script>" }, "unavailable"],
+    [403, {}, "forbidden"],
+    [404, {}, "not_found"],
+    [503, {}, "unavailable"],
+  ])("reports a %i %j as %s", async (status, body, error) => {
+    fetchMock.mockResolvedValue(Response.json(body, { status }));
+    expect(await send({ method: "POST", path: "/x", body: {} })).toEqual({ ok: false, error });
   });
 });

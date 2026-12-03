@@ -1,15 +1,32 @@
 import Link from "next/link";
-import { ActionForm } from "@/components/manage/action-form";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { FilterTable } from "@/components/filter-table";
+import { ActionForm, SubmitButton } from "@/components/forms/action-form";
+import { FormDialog } from "@/components/forms/form-dialog";
+import { PageHeader } from "@/components/page-header";
+import { Panel } from "@/components/panel";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TableCell, TableHead, TableRow } from "@/components/ui/table";
 import type { Organization } from "@/lib/api";
+
+export function NewOrganizationForm({ csrfToken }: { csrfToken: string }) {
+  return (
+    <ActionForm
+      csrfToken={csrfToken}
+      intent="organization.create"
+      reset
+      className="flex flex-col gap-4"
+    >
+      <label className="flex flex-col gap-2">
+        Name
+        <Input name="name" required maxLength={200} autoComplete="off" />
+      </label>
+      <SubmitButton className="self-end" loadingText="Creating" successText="Created">
+        Create organization
+      </SubmitButton>
+    </ActionForm>
+  );
+}
 
 export function OrganizationListView({
   organizations,
@@ -21,58 +38,51 @@ export function OrganizationListView({
   csrfToken: string;
 }) {
   return (
-    <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-medium">Organizations</h1>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{canCreate ? "All organizations" : "Your organization"}</h2>
-          </CardTitle>
-          <CardDescription>Open one to manage its people and documents</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {organizations.length === 0 ? (
-            <p className="text-muted-foreground">No organizations yet</p>
-          ) : (
-            <ul className="divide-y divide-foreground/10">
-              {organizations.map((organization) => (
-                <li key={organization.id}>
+    <>
+      <PageHeader
+        title="Organizations"
+        description="Each organization has its own people, documents and access rules"
+        actions={
+          canCreate && (
+            <FormDialog trigger="New organization" title="New organization" add>
+              <NewOrganizationForm csrfToken={csrfToken} />
+            </FormDialog>
+          )
+        }
+      />
+      <Panel title={canCreate ? "All organizations" : "Your organization"} flush>
+        <FilterTable
+          name="organizations"
+          columns={2}
+          empty="No organizations yet"
+          head={
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          }
+          rows={organizations.map((organization) => ({
+            key: organization.id,
+            text: organization.name,
+            row: (
+              <>
+                <TableCell className="font-medium">{organization.name}</TableCell>
+                <TableCell className="text-right">
                   <Link
                     href={`/manage/${organization.id}`}
-                    className="flex min-h-12 items-center py-2 underline-offset-4 hover:underline"
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
                   >
-                    {organization.name}
+                    Manage
+                    <span className="sr-only"> {organization.name}</span>
                   </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-
-      {canCreate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>New organization</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ActionForm
-              csrfToken={csrfToken}
-              intent="organization.create"
-              className="flex flex-col items-start gap-3 sm:flex-row sm:items-end"
-            >
-              <label className="flex w-full max-w-sm flex-col gap-2">
-                Name
-                <Input name="name" required maxLength={200} />
-              </label>
-              <Button type="submit">Create organization</Button>
-            </ActionForm>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+                </TableCell>
+              </>
+            ),
+          }))}
+        />
+      </Panel>
+    </>
   );
 }

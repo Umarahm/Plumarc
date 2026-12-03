@@ -1,3 +1,4 @@
+import { Frame, FramePanel } from "@/components/reui/frame";
 import { buttonVariants } from "@/components/ui/button";
 import type { Failure } from "@/lib/api";
 
@@ -11,11 +12,15 @@ export function Notice({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-start gap-4">
-      <h1 className="text-2xl font-medium">{title}</h1>
-      <p className="text-muted-foreground">{text}</p>
-      {children}
-    </div>
+    <Frame className="w-full max-w-xl">
+      <FramePanel className="flex flex-col items-start gap-4 p-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-xl font-semibold">{title}</h1>
+          <p className="text-sm text-muted-foreground">{text}</p>
+        </div>
+        {children}
+      </FramePanel>
+    </Frame>
   );
 }
 
@@ -28,19 +33,19 @@ const PROBLEMS: Record<Failure, { title: string; text: string; href: string; act
   },
   forbidden: {
     title: "Not allowed",
-    text: "Your role cannot manage this",
+    text: "Your role cannot open this",
     href: "/",
-    action: "Back to your access",
+    action: "Back to overview",
   },
   "not-found": {
     title: "Not found",
     text: "It does not exist, or your role cannot manage it",
     href: "/",
-    action: "Back to your access",
+    action: "Back to overview",
   },
   unavailable: {
     title: "Your access could not be checked",
-    text: "The account service did not respond, so nothing is shown",
+    text: "A service did not respond, so nothing is shown",
     href: "/",
     action: "Try again",
   },
